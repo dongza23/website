@@ -4551,13 +4551,15 @@ const ITEM_ALIAS = {
   'vs':'VS-라인','브이에스':'VS-라인',
   '리비좀':'리비좀 WB','인비덤':'인비덤맥스','써마':'써마트레스','소노셀':'소노셀(LDM)',
 };
-function resolveItemByName(typed){
+function resolveItemByName(typed, strict){
   const t=normItemNm(typed); if(!t) return null;
   // 1) 정확 일치(공백·기호 무시)
   let it=I.find(x=>normItemNm(x.nm)===t); if(it) return it;
-  // 2) 별칭 맵
+  // 2) 별칭 맵 (콜라겐→콜라제닉스 등 등록된 약칭만)
   const al=ITEM_ALIAS[t]; if(al){ it=I.find(x=>x.nm===al); if(it) return it; }
-  // 3) 부분 일치 (OEM·배너 제외 우선, 이름 길이가 가장 비슷한 것)
+  // strict 모드: 부분일치로 자동 변경/연결하지 않음 → 입력한 글자가 그대로 유지됨
+  if(strict) return null;
+  // 3) 부분 일치 (OEM·배너 제외 우선, 이름 길이가 가장 비슷한 것) — 검색 제안 등 비(非)자동변경 용도
   const matchIn=(arr)=>{ const c=arr.filter(x=>{const n=normItemNm(x.nm); return n && (n.includes(t)||t.includes(n));}); if(!c.length)return null; c.sort((a,b)=>Math.abs(normItemNm(a.nm).length-t.length)-Math.abs(normItemNm(b.nm).length-t.length)); return c[0]; };
   it=matchIn(I.filter(x=>x.nm && !/_OEM$/.test(x.nm) && !/배너/.test(x.nm))); if(it) return it;
   it=matchIn(I.filter(x=>x.nm)); if(it) return it;
@@ -6646,7 +6648,7 @@ function drawLines(){
     </tr>`;}).join('');
   tb.querySelectorAll('input').forEach(inp=>{
     const applyNm=(target,tr,i)=>{
-      const it=resolveItemByName(target.value);
+      const it=resolveItemByName(target.value, true);  // 정확일치·별칭만 자동연결(부분일치로 안 바꿈)
       if(it){const changedItem=(inLines[i].ic!==it.nm);inLines[i].ic=it.nm;if(it.unit)inLines[i].unit=it.unit;if(it.spec&&(changedItem||!inLines[i].spec))inLines[i].spec=it.spec;
         const partyEl=document.getElementById('fParty');const pn=partyEl?partyEl.value.trim():'';
         const dp=autoPrice(it.nm,pn);
@@ -6681,7 +6683,7 @@ function drawLines(){
     if(inp.dataset.k==='nm'){ inp.addEventListener('blur',e=>{
       const tr=e.target.closest('tr'); if(!tr)return; const i=+tr.dataset.i;
       if(!inLines[i]||inLines[i].disc) return;
-      const it=resolveItemByName(e.target.value);
+      const it=resolveItemByName(e.target.value, true);  // blur 시에도 정확일치·별칭만 치환(부분일치로 안 바꿈)
       if(!it) return;
       if(it.nm!==inLines[i].nm){ inLines[i].nm=it.nm; inLines[i].ic=it.nm; e.target.value=it.nm; }
       if(it.unit) inLines[i].unit=it.unit;
