@@ -4284,7 +4284,10 @@ function editCust(nm){
         <label>품목별 고정가 (특별가) <span class="muted" style="font-weight:400;font-size:11px">· 설정한 품목은 단가유형 대신 이 가격이 우선 적용됩니다</span></label>
         <datalist id="ecFxItems">${productNames().map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>
         <div id="ecFxBody"></div>
-        <div style="margin-top:6px"><button class="btn sm" id="ecFxAdd" type="button">+ 고정가 품목 추가</button></div>
+        <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" id="ecFxAdd" type="button">+ 고정가 품목 추가</button>
+          <button class="btn sm" id="ecFxBooster20" type="button" style="background:#2d2a66;color:#fff">⚡ 스킨부스터 10종 · 수출가 -20% 일괄적용</button>
+        </div>
       </div>
 
       <div style="display:flex;gap:10px;margin-top:6px">
@@ -4315,6 +4318,17 @@ function editCust(nm){
   }
   drawFx();
   const fxAdd=document.getElementById('ecFxAdd'); if(fxAdd) fxAdd.onclick=()=>{fxList.push({nm:'',pr:0,stock:''});drawFx();};
+  // 스킨부스터 10종: 각 품목 '수출가 × 0.8(-20%)'을 지정단가로 일괄 채움 + 비고 자동입력
+  const fxB20=document.getElementById('ecFxBooster20'); if(fxB20) fxB20.onclick=()=>{
+    const SKIN10=['콜라제닉스','하이드라 퓨어 HA','크리스탈 글로우','VS-라인','클레리아-X','센시티브 케어','더블피엔','더블피엔-HG','엑소SS','엑소HS'];
+    let n=0; const miss=[];
+    SKIN10.forEach(nm=>{ const it=I.find(x=>x.nm===nm); const exp=it?(+it.p_export_krw||0):0;
+      if(!exp){ miss.push(nm); return; }
+      const pr=Math.round(exp*0.8); const ex=fxList.find(r=>r.nm===nm);
+      if(ex){ ex.pr=pr; ex.memo='-20% 적용 금액'; } else { fxList.push({nm:nm,pr:pr,memo:'-20% 적용 금액',stock:''}); } n++; });
+    drawFx();
+    alert('스킨부스터 '+n+'종에 수출가 -20% 지정단가를 적용했습니다.'+(miss.length?'\n(수출가 없음: '+miss.join(', ')+')':'')+'\n\n⚠ 아래 [저장] 버튼을 눌러야 거래처에 최종 반영됩니다.');
+  };
   document.getElementById('ecCancel').onclick=()=>{ed.innerHTML='';};
   const del=document.getElementById('ecDel'); if(del)del.onclick=()=>{
     if(!confirm('이 거래처의 직접등록/수정 내용을 삭제할까요? (기본 데이터는 유지됩니다)'))return;
@@ -9632,10 +9646,10 @@ function drawQDoc(){
      </div>
      <table class="items"><thead><tr>
        <th style="width:24%">${isEn?'Item':'품명'}</th><th>${isEn?'Spec':'규격/옵션'}</th><th style="width:8%">${isEn?'Unit':'단위'}</th><th style="width:8%">${isEn?'Qty':'수량'}</th><th style="width:13%">${isEn?'Price':'단가'}</th><th style="width:15%">${isEn?'Amount':'공급가액'}</th><th style="width:13%">VAT</th>
-     </tr></thead><tbody>${body}${pad}${discListK.length>0 ? `
+     </tr></thead><tbody>${body}${discListK.length>0 ? `
         <tr class="sum"><td colspan="3" class="c" style="font-weight:700">소계</td><td class="cur" style="font-weight:700"><span class="cs">${sym}</span>${fmt(subTotK)}</td><td></td></tr>
         ${discListK.map(d=>`<tr><td colspan="3" class="c" style="color:#c0392b">${esc(d.nm)}${d.bigo?' ('+esc(d.bigo)+')':''}</td><td class="cur" style="color:#c0392b">${d.amt<0?'-':''}<span class="cs">${sym}</span>${fmt(Math.abs(d.amt))}</td><td></td></tr>`).join('')}
-        <tr class="sum"><td colspan="3" class="c" style="font-weight:800;font-size:14px">총액</td><td class="cur" style="font-weight:800;font-size:14px;color:#c0392b"><span class="cs">${sym}</span>${fmt(total)}</td><td></td></tr>` : ''}</tbody>
+        <tr class="sum"><td colspan="3" class="c" style="font-weight:800;font-size:14px">총액</td><td class="cur" style="font-weight:800;font-size:14px;color:#c0392b"><span class="cs">${sym}</span>${fmt(total)}</td><td></td></tr>` : ''}${pad}</tbody>
      <tbody><tr class="sum"><td colspan="5" class="r">${isEn?'Total':'합계'}</td><td class="r">${sym}${fmt(s)}</td><td class="r">${sym}${fmt(v)}</td></tr></tbody>
      </table>
      <div class="drow">
@@ -10132,8 +10146,10 @@ function orderDocHTML(cust, dateStr, due, memoArr, lines, isEn, withId, vatMode)
   const body=rows.map(l=>{
     if(l.disc){ const full=l.damt||0; const vc=(isBreak||isAdd3)?vatCalc(full,vatMode):{s:full,v:0,t:full};
       total+=(isBreak?vc.t:full); supplyTot+=(isBreak?vc.s:(isAdd3?vc.s:full));
-      discListK.push({nm:l.nm||'할인', bigo:l.bigo||'', amt:(isBreak?vc.t:(isAdd3?vc.s:full)), tgt:(l.discTarget||[])});
-      return ''; }  // 할인은 표 밖 소계/할인/총액으로
+      const _dAmt=(isBreak?vc.t:(isAdd3?vc.s:full)); discListK.push(1);  // 할인 존재 표시(총액 줄 노출용)
+      const _dnm=(l.nm||'할인')+(l.bigo?' ('+l.bigo+')':'');
+      // 품목별 할인: 입력한 자리(해당 품목 바로 밑)에 인라인으로 그린다
+      return `<tr><td class="c" style="color:#c0392b">${esc(_dnm)}</td><td class="c"></td><td class="cur"></td><td class="cur" style="color:#c0392b">${_dAmt<0?'-':''}<span class="cs">${sym}</span>${fmt(Math.abs(_dAmt))}</td><td class="c bigo"></td></tr>`; }
     const raw=lineAmt(l.q,l.pr); const vc=vatCalc(raw, vatMode); subTotK+=(isAdd3?vc.s:vc.t);
     // 단가 표시: 면세·영세·과세별도2·과세별도3(포함단가 ÷1.1)는 ÷1.1. 과세별도/과세별도가산은 입력 단가 그대로
     const unitDisp = (isMyeon || isZero || isAdd2 || isAdd3) ? Math.round((l.pr||0)/1.1) : (l.pr||0);
@@ -10174,8 +10190,6 @@ function orderDocHTML(cust, dateStr, due, memoArr, lines, isEn, withId, vatMode)
      <table class="items"><thead><tr>
        <th style="width:34%">${isEn?'Item':'품명'}</th><th style="width:9%">${isEn?'Qty':'수량'}</th><th style="width:16%">${isEn?'Price':'단가'}</th><th style="width:18%">${isEn?'Amount':'금액'}${amtTag}</th><th>${isEn?'Remarks':'비고'}</th>
      </tr></thead><tbody>${body}${pad}${discListK.length>0 ? `
-        <tr class="sum"><td colspan="3" class="c" style="font-weight:700">소계</td><td class="cur" style="font-weight:700"><span class="cs">${sym}</span>${fmt(subTotK)}</td><td></td></tr>
-        ${discListK.map(d=>`<tr><td colspan="3" class="c" style="color:#c0392b">${esc(d.nm)}${d.bigo?' ('+esc(d.bigo)+')':''}</td><td class="cur" style="color:#c0392b">${d.amt<0?'-':''}<span class="cs">${sym}</span>${fmt(Math.abs(d.amt))}</td><td></td></tr>`).join('')}
         <tr class="sum"><td colspan="3" class="c" style="font-weight:800;font-size:14px">총액</td><td class="cur" style="font-weight:800;font-size:14px;color:#c0392b"><span class="cs">${sym}</span>${fmt(isAdd3?supplyTot:total)}</td><td></td></tr>` : ''}</tbody>
      ${isBreak?`<tbody>
           <tr class="sum"><td colspan="3" class="c">${isEn?'Subtotal':'합계 (공급가액)'}</td><td class="cur"><span class="cs">${sym}</span>${fmt(supplyTot)}</td><td></td></tr>
