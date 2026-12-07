@@ -1515,6 +1515,7 @@ const MENUS = [
   {id:'as', get label(){return LBL.menu_as}, icon:'wrench'},
   {id:'ledger', get label(){return LBL.menu_ledger}, icon:'book'},
   {id:'reports', get label(){return LBL.menu_reports}, icon:'chart'},
+  {id:'pricebook', label:'단가표', icon:'book'},
   {id:'master', get label(){return LBL.menu_master}, icon:'db'},
   {id:'settings', label:'설정', icon:'gear'},
 ];
@@ -1751,6 +1752,7 @@ function render(){
   else if(route==='packing')renderPacking();
   else if(route==='transactions')renderTxns();
   else if(route==='reports')renderReports();
+  else if(route==='pricebook')renderPricebook();
   else if(route==='ledger')renderLedger();
   else if(route==='as')renderAS();
   else if(route==='master')renderMaster();
@@ -1760,6 +1762,119 @@ function render(){
   injectBackButton();
   setupBackObserver();
 }
+
+/* ===================== 단가표 (Price Book) ===================== */
+const PB_SEED_PRODUCTS = [{"cat":"스킨부스터","nm":"더블피엔","perf":"리쥬란(1box 5vial)","unit":"5ea","cons":200000,"shop":100000,"whole":75000,"branch":50000,"exp":40000,"size":"","img":""},{"cat":"스킨부스터","nm":"센시티브 케어","perf":"여드름(1box 5vial)","unit":"5ea","cons":200000,"shop":100000,"whole":75000,"branch":50000,"exp":40000,"size":"25g*10ea","img":""},{"cat":"스킨부스터","nm":"엑소SS","perf":"동결건조 엑소좀\n(1box 5vial)","unit":"5ea","cons":350000,"shop":175000,"whole":131250,"branch":87500,"exp":70000,"size":"25g*10ea","img":""},{"cat":"스킨부스터","nm":"엑소HS","perf":"모낭강화(1box 5vial)","unit":"5ea","cons":250000,"shop":125000,"whole":93750,"branch":62500,"exp":50000,"size":"25g*10ea","img":""},{"cat":"스킨부스터","nm":"콜라제닉스","perf":"DNA합성콜라겐\n(1box 5vial)","unit":"5ea","cons":380000,"shop":190000,"whole":142500,"branch":95000,"exp":76000,"size":"25g*10ea","img":""},{"cat":"스킨부스터","nm":"크리스탈 글로우","perf":"미백(1box 5vial)","unit":"5ea","cons":200000,"shop":100000,"whole":75000,"branch":50000,"exp":40000,"size":"23g*10ea","img":""},{"cat":"스킨부스터","nm":"VS-라인","perf":"윤곽주사(1box 5vial)","unit":"5ea","cons":180000,"shop":90000,"whole":67500,"branch":45000,"exp":36000,"size":"23g*10ea","img":""},{"cat":"스킨부스터","nm":"하이드라 퓨어 HA","perf":"물광주사(1box 5vial)","unit":"5ea","cons":150000,"shop":60000,"whole":45000,"branch":30000,"exp":24000,"size":"23g*10ea","img":""},{"cat":"스킨부스터","nm":"클레리아-X","perf":"색소(1box 5vial)","unit":"","cons":220000,"shop":110000,"whole":82500,"branch":55000,"exp":44000,"size":"23g*10ea","img":""},{"cat":"스킨부스터","nm":"더블피엔-HG","perf":"발모(1box 5vial)","unit":"","cons":250000,"shop":125000,"whole":93750,"branch":62500,"exp":50000,"size":"23g*10ea","img":""},{"cat":"스킨부스터","nm":"plla (추후 론칭예정)","perf":"쥬베룩/스컬트라\n(1box 5vial)","unit":"5ea","cons":1100000,"shop":550000,"whole":500000,"branch":450000,"exp":400000,"size":"23g*10ea","img":""},{"cat":"기기","nm":"엠더마젯","perf":"니들프리인젝터","unit":"1set","cons":5500000,"shop":2640000,"whole":2200000,"branch":1650000,"exp":1650000,"size":"300ml","img":""},{"cat":"소모품","nm":"실린지","perf":"1box 50개입","unit":"50ea","cons":181500,"shop":90750,"whole":72600,"branch":54450,"exp":54450,"size":"120ml","img":""},{"cat":"소모품","nm":"고무캡","perf":"1box 50개입","unit":"50ea","cons":143000,"shop":71500,"whole":57200,"branch":42900,"exp":42900,"size":"120ml","img":""},{"cat":"소모품","nm":"커넥터","perf":"1box 10개입","unit":"10ea","cons":55000,"shop":27500,"whole":22000,"branch":16500,"exp":16500,"size":"80ml","img":""},{"cat":"소모품","nm":"스탠드","perf":"","unit":"","cons":0,"shop":220000,"whole":165000,"branch":132000,"exp":132000,"size":"80ml","img":""},{"cat":"기기","nm":"알핏","perf":"고주파+썩션","unit":"","cons":2750000,"shop":1980000,"whole":1540000,"branch":1100000,"exp":990000,"size":"80ml","img":""},{"cat":"기기","nm":"인비덤맥스","perf":"","unit":"","cons":11000000,"shop":7700000,"whole":5500000,"branch":4840000,"exp":4400000,"size":"80ml","img":""},{"cat":"소모품","nm":"에너지바 대","perf":"","unit":"","cons":0,"shop":693000,"whole":550000,"branch":495000,"exp":418000,"size":"80ml","img":""},{"cat":"소모품","nm":"에너지바 소","perf":"","unit":"","cons":0,"shop":660000,"whole":528000,"branch":385000,"exp":308000,"size":"300ml","img":""},{"cat":"소모품","nm":"멀티컵 대","perf":"","unit":"","cons":0,"shop":660000,"whole":528000,"branch":462000,"exp":341000,"size":"300ml","img":""},{"cat":"소모품","nm":"멀티컵 소","perf":"","unit":"","cons":0,"shop":660000,"whole":528000,"branch":462000,"exp":341000,"size":"","img":""},{"cat":"소모품","nm":"사각괄사","perf":"","unit":"","cons":0,"shop":440000,"whole":330000,"branch":220000,"exp":165000,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN : Ultra Nano HA Exosome\n(HA 200mg/essence 7ml) 2set","perf":"Moisture HA\n(freezed-dryingPower & Exosome essence)","unit":"","cons":110000,"shop":55000,"whole":41250,"branch":27500,"exp":0,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN : L ampoule","perf":"","unit":"","cons":330000,"shop":165000,"whole":123750,"branch":82500,"exp":0,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN: 수소드롭스 300g","perf":"수분폭탄 크림","unit":"","cons":99000,"shop":39500,"whole":0,"branch":24200,"exp":0,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN: 수소드롭스 200g","perf":"수분폭탄 크림","unit":"","cons":62000,"shop":31000,"whole":0,"branch":0,"exp":0,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN : 수분마스크팩","perf":"수분 진정 수소 시트팩","unit":"","cons":50000,"shop":0,"whole":37500,"branch":25000,"exp":0,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN : 미백마스크팩","perf":"주름개선 미백 수소 시트팩","unit":"","cons":55000,"shop":0,"whole":41250,"branch":27500,"exp":0,"size":"","img":""},{"cat":"스킨부스터","nm":"plla","perf":"쥬베룩","unit":"5ea","cons":1100000,"shop":550000,"whole":500000,"branch":450000,"exp":400000,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN L AMPOULE SET\n(exosome134mgX4 / booster ampoule30ml)","perf":"Exosome Skin Rejuvenating - Human exosome\n(freezed-drying exosome & booster ampoule)","unit":"","cons":550000,"shop":0,"whole":0,"branch":0,"exp":0,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN :\nHydrogen Mask(30g X 5)","perf":"H2 Hydrogen Mask - Whitening & Wrinkles","unit":"","cons":55000,"shop":0,"whole":0,"branch":0,"exp":0,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN :\nSoothing Hydra Hydrogen Mask(30g X 5)","perf":"H2 Soothing Hydra Hydrogen Mask - Soothing & Moisture","unit":"","cons":45000,"shop":0,"whole":0,"branch":0,"exp":0,"size":"","img":""},{"cat":"화장품","nm":"FIT MY SKIN : Water Drops Cream(200ml)","perf":"H2 Water Drops Cream","unit":"","cons":62000,"shop":0,"whole":0,"branch":0,"exp":0,"size":"","img":""}];
+function pbLoad(){ try{ const s=localStorage.getItem('sci_pricebook_v1'); if(s){ const o=JSON.parse(s); if(o&&o.companies&&o.companies.length) return o; } }catch(e){}
+  return {cur:0, companies:[{name:'엠더마랩 전체(원본)', products:PB_SEED_PRODUCTS.map(p=>Object.assign({},p))}]}; }
+function pbSave(){ try{ localStorage.setItem('sci_pricebook_v1', JSON.stringify(PB)); }catch(e){} if(typeof markChange==='function') markChange(); }
+let PB=null;
+let pbCols={cons:true,shop:true,whole:false,branch:false,exp:true};
+let pbCats={스킨부스터:true,기기:true,소모품:true,화장품:true};
+const PB_COLDEF=[['cons','소비자가'],['shop','샵가'],['whole','도매가'],['branch','지사가'],['exp','수출가']];
+const PB_CATS=['스킨부스터','기기','소모품','화장품'];
+function pbMoney(v){ return (v&&+v>0)? '₩'+(+v).toLocaleString() : '-'; }
+function pbVisibleCols(){ return PB_COLDEF.filter(c=>pbCols[c[0]]); }
+function renderPricebook(){
+  if(!PB) PB=pbLoad();
+  if(PB.cur>=PB.companies.length) PB.cur=0;
+  const comp=PB.companies[PB.cur];
+  const cols=pbVisibleCols();
+  const cats=PB_CATS.filter(k=>pbCats[k]);
+  const list=comp.products.filter(p=>cats.includes(p.cat));
+  const compTabs=PB.companies.map((c,i)=>'<button class="pb-ctab'+(i===PB.cur?' on':'')+'" onclick="pbSelComp('+i+')">'+esc(c.name)+'</button>').join('');
+  const colChk=PB_COLDEF.map(c=>'<label class="pb-chk"><input type="checkbox" '+(pbCols[c[0]]?'checked':'')+' onchange="pbToggleCol(\''+c[0]+'\',this.checked)"> '+c[1]+'</label>').join('');
+  const catChk=PB_CATS.map(k=>'<label class="pb-chk"><input type="checkbox" '+(pbCats[k]?'checked':'')+' onchange="pbToggleCat(\''+k+'\',this.checked)"> '+k+'</label>').join('');
+  let rowsHtml='';
+  cats.forEach(cat=>{
+    const items=list.filter(p=>p.cat===cat); if(!items.length) return;
+    rowsHtml+='<tr class="pb-catrow"><td colspan="'+(4+cols.length)+'">'+cat+'</td></tr>';
+    items.forEach(p=>{ const gi=comp.products.indexOf(p);
+      rowsHtml+='<tr>'
+        +'<td class="pb-img">'+(p.img?'<img src="'+p.img+'" onclick="pbPickImg('+gi+')">':'<button class="pb-addimg" onclick="pbPickImg('+gi+')">＋사진</button>')+'</td>'
+        +'<td class="pb-nm">'+esc(p.nm)+'</td>'
+        +'<td class="pb-perf">'+esc(p.perf||'')+'</td>'
+        +'<td class="pb-unit">'+esc(p.unit||'')+'</td>'
+        +cols.map(c=>'<td class="pb-pr">'+pbMoney(p[c[0]])+'</td>').join('')
+        +'</tr>';
+    });
+  });
+  content.innerHTML='<div class="pb-wrap">'
+    +'<div class="pb-head"><h2 style="margin:0">단가표 <span class="muted" style="font-size:13px;font-weight:500">· 대외비</span></h2>'
+      +'<button class="btn primary" onclick="pbPrint()">🖨 인쇄</button></div>'
+    +'<div class="pb-ctabs">'+compTabs+'<button class="pb-ctab add" onclick="pbAddComp()">＋ 업체</button></div>'
+    +'<div class="pb-filters"><div class="pb-fg"><b>가격</b> '+colChk+'</div><div class="pb-fg"><b>분류</b> '+catChk+'</div></div>'
+    +'<div class="pb-tablewrap"><table class="pb-table"><thead><tr>'
+      +'<th>사진</th><th>제품</th><th>성능</th><th>단위</th>'+cols.map(c=>'<th>'+c[1]+'</th>').join('')
+      +'</tr></thead><tbody>'+(rowsHtml||'<tr><td colspan="9" style="text-align:center;padding:24px;color:#888">표시할 제품이 없습니다 (분류 체크 확인)</td></tr>')+'</tbody></table></div>'
+    +'</div>';
+  pbInjectStyle();
+}
+function pbSelComp(i){ PB.cur=i; renderPricebook(); }
+function pbToggleCol(k,v){ pbCols[k]=v; renderPricebook(); }
+function pbToggleCat(k,v){ pbCats[k]=v; renderPricebook(); }
+function pbAddComp(){ const nm=prompt('새 업체(탭) 이름을 입력하세요'); if(!nm)return; PB.companies.push({name:nm.trim(),products:PB_SEED_PRODUCTS.map(p=>Object.assign({},p))}); PB.cur=PB.companies.length-1; pbSave(); renderPricebook(); }
+function pbPickImg(gi){ const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader();
+    r.onload=()=>{ const img=new Image(); img.onload=()=>{ const mx=180; let w=img.width,h=img.height; if(w>mx){h=h*mx/w;w=mx;} if(h>mx){w=w*mx/h;h=mx;}
+      const cv=document.createElement('canvas'); cv.width=w;cv.height=h; cv.getContext('2d').drawImage(img,0,0,w,h);
+      PB.companies[PB.cur].products[gi].img=cv.toDataURL('image/jpeg',0.8); pbSave(); renderPricebook(); };
+      img.src=r.result; };
+    r.readAsDataURL(f); };
+  inp.click();
+}
+function pbPrint(){
+  const comp=PB.companies[PB.cur]; const cols=pbVisibleCols(); const cats=PB_CATS.filter(k=>pbCats[k]);
+  const list=comp.products.filter(p=>cats.includes(p.cat));
+  let body='';
+  cats.forEach(cat=>{ const items=list.filter(p=>p.cat===cat); if(!items.length)return;
+    body+='<tr class="pc"><td colspan="'+(4+cols.length)+'">'+cat+'</td></tr>';
+    items.forEach(p=>{ body+='<tr><td class="im">'+(p.img?'<img src="'+p.img+'">':'')+'</td><td class="nm">'+esc(p.nm)+'</td><td class="pf">'+esc(p.perf||'')+'</td><td class="u">'+esc(p.unit||'')+'</td>'+cols.map(c=>'<td class="pr">'+pbMoney(p[c[0]])+'</td>').join('')+'</tr>'; });
+  });
+  const issuer=(typeof ISSUER!=='undefined'&&ISSUER.name)?ISSUER.name:'(주)수피오엔엠';
+  const area=document.createElement('div'); area.id='pbPrintArea';
+  area.innerHTML='<div class="pbp-h"><div class="pbp-t">단가표</div><div class="pbp-c">'+esc(issuer)+' · '+esc(comp.name)+' · '+todayStr()+'</div></div>'
+    +'<table class="pbp"><thead><tr><th>사진</th><th>제품</th><th>성능</th><th>단위</th>'+cols.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'
+    +'<div class="pbp-f">※ 본 단가표는 대외비입니다.</div>';
+  const st=document.createElement('style'); st.id='pbPrintStyle';
+  st.textContent='@media print{body>*{display:none!important}body>#pbPrintArea{display:block!important}'
+    +'#pbPrintArea{font-family:inherit;padding:0}'
+    +'.pbp-h{text-align:center;margin-bottom:10px}.pbp-t{font-size:22px;font-weight:800}.pbp-c{font-size:12px;color:#444;margin-top:4px}'
+    +'.pbp{width:100%;border-collapse:collapse;font-size:11px}'
+    +'.pbp th,.pbp td{border:1px solid #999;padding:4px 6px;text-align:center}'
+    +'.pbp th{background:#eee}.pbp .nm{text-align:left;font-weight:700}.pbp .pf{text-align:left;color:#555;white-space:pre-line}'
+    +'.pbp .pr{text-align:right;font-variant-numeric:tabular-nums}'
+    +'.pbp tr.pc td{background:#2d2a66;color:#fff;font-weight:700;text-align:left}'
+    +'.pbp .im img{max-width:54px;max-height:54px;object-fit:contain}'
+    +'.pbp-f{margin-top:8px;font-size:10px;color:#888}'
+    +'@page{size:A4;margin:12mm}}';
+  document.body.appendChild(area); document.head.appendChild(st);
+  window.print();
+  setTimeout(()=>{ area.remove(); st.remove(); },800);
+}
+function pbInjectStyle(){ if(document.getElementById('pbStyle'))return; const st=document.createElement('style'); st.id='pbStyle';
+  st.textContent='.pb-wrap{max-width:1100px;margin:0 auto}'
+    +'.pb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}'
+    +'.pb-ctabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}'
+    +'.pb-ctab{padding:7px 14px;border:1px solid var(--border);border-radius:18px;background:#fff;font-size:13px;cursor:pointer}'
+    +'.pb-ctab.on{background:#2d2a66;color:#fff;border-color:#2d2a66}.pb-ctab.add{border-style:dashed;color:#2d2a66}'
+    +'.pb-filters{display:flex;gap:18px;flex-wrap:wrap;background:#f6f6fb;border-radius:10px;padding:10px 14px;margin-bottom:12px}'
+    +'.pb-fg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pb-fg b{font-size:12px;color:#555}'
+    +'.pb-chk{display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer}'
+    +'.pb-tablewrap{overflow-x:auto}'
+    +'.pb-table{width:100%;border-collapse:collapse;font-size:13px}'
+    +'.pb-table th,.pb-table td{border:1px solid var(--border);padding:6px 8px;text-align:center}'
+    +'.pb-table th{background:#f0f0f5;position:sticky;top:0}'
+    +'.pb-table .pb-nm{text-align:left;font-weight:700;white-space:nowrap}'
+    +'.pb-table .pb-perf{text-align:left;color:#666;font-size:12px;white-space:pre-line}'
+    +'.pb-table .pb-pr{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    +'.pb-table tr.pb-catrow td{background:#2d2a66;color:#fff;font-weight:700;text-align:left;font-size:12px}'
+    +'.pb-img img{width:46px;height:46px;object-fit:contain;cursor:pointer;border-radius:6px}'
+    +'.pb-addimg{font-size:11px;padding:4px 6px;border:1px dashed var(--border);border-radius:6px;background:#fff;color:#888;cursor:pointer}';
+  document.head.appendChild(st);
+}
+
+
 /* 대시보드가 아닌 화면 맨 위 왼쪽에 '뒤로' 버튼 표시 */
 function injectBackButton(){
   const old=document.getElementById('backBar'); if(old)old.remove();
@@ -4309,8 +4424,16 @@ function editCust(nm){
         <input class="input ecFxMemo" data-i="${i}" value="${esc(r.memo||'')}" placeholder="메모" style="flex:1.3">
         <button class="btn xs ecFxDel" data-i="${i}" type="button" style="flex:0 0 auto;padding:4px 10px">삭제</button>
       </div>`).join('') : '<div class="hint" style="margin:4px 0">설정된 고정가 품목이 없습니다.</div>';
-    b.querySelectorAll('.ecFxNm').forEach(inp=>inp.oninput=e=>{fxList[+e.target.dataset.i].nm=e.target.value;});
-    b.querySelectorAll('.ecFxPr').forEach(inp=>inp.oninput=e=>{fxList[+e.target.dataset.i].pr=numv(e.target);commaApply(e.target);});
+    // 수출가 기준 할인% 자동 계산 → 비고 갱신 (비어있거나 'N% 적용' 형태일 때만; 직접 쓴 메모는 유지)
+    function fxRecalcMemo(i){ try{ const nm=fxList[i].nm; let it=I.find(x=>x.nm===nm); if(!it&&typeof resolveItemByName==='function') it=resolveItemByName(nm,true);
+      const exp=it?(+it.p_export_krw||0):0; const pr=+fxList[i].pr||0; const cur=fxList[i].memo||'';
+      if(exp>0 && pr>0 && (cur===''||/%\s*적용|수출가/.test(cur))){
+        const pct=Math.round((1-pr/exp)*100);
+        const memo = pct>0?('-'+pct+'% 적용 금액') : (pct<0?('+'+(-pct)+'% 적용 금액'):'수출가 동일');
+        fxList[i].memo=memo; const mi=b.querySelector('.ecFxMemo[data-i="'+i+'"]'); if(mi) mi.value=memo;
+      } }catch(err){} }
+    b.querySelectorAll('.ecFxNm').forEach(inp=>inp.oninput=e=>{const i=+e.target.dataset.i;fxList[i].nm=e.target.value;fxRecalcMemo(i);});
+    b.querySelectorAll('.ecFxPr').forEach(inp=>inp.oninput=e=>{const i=+e.target.dataset.i;fxList[i].pr=numv(e.target);commaApply(e.target);fxRecalcMemo(i);});
     b.querySelectorAll('.ecFxStock').forEach(inp=>inp.oninput=e=>{const v=e.target.value.trim();fxList[+e.target.dataset.i].stock=(v===''?'':numv(e.target));commaApply(e.target);});
     b.querySelectorAll('.ecFxMemo').forEach(inp=>inp.oninput=e=>{fxList[+e.target.dataset.i].memo=e.target.value;});
     b.querySelectorAll('.ecFxDel').forEach(btn=>btn.onclick=()=>{fxList.splice(+btn.dataset.i,1);drawFx();});
